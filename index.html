@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ZENOXRANBIR — FC Mobile Tactical HUD</title>
+  <style>
+    :root {
+      --bg: #07080c;
+      --panel: #0e1118;
+      --card: #121620;
+      --border: rgba(245, 196, 81, 0.24);
+      --gold: #f5c451;
+      --gold-soft: rgba(245, 196, 81, 0.14);
+      --cyan: #38bdf8;
+      --emerald: #22c55e;
+      --text: #f3f5fa;
+      --muted: #9aa3b8;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: auto;
+    }
+
+    body {
+      background:
+        radial-gradient(circle at 18% 8%, rgba(245, 196, 81, 0.11), transparent 36%),
+        radial-gradient(circle at 85% 18%, rgba(56, 189, 248, 0.08), transparent 38%),
+        var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      line-height: 1.5;
+      overflow-x: hidden;
+      padding-bottom: 92px;
+    }
+
+    .hud-bar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 16px;
+      background: rgba(9, 11, 17, 0.94);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      font-size: 0.95rem;
+      color: var(--gold);
+    }
+
+    .live-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--emerald);
+      box-shadow: 0 0 10px var(--emerald);
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    button {
+      background: #171c28;
+      color: var(--text);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 8px;
+      padding: 6px 11px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+      transform: translateZ(0);
+    }
+
+    button.active {
+      background: var(--gold);
+      color: #090b10;
+      border-color: var(--gold);
+    }
+
+    .container {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 20px 16px;
+      display: grid;
+      gap: 18px;
+    }
+
+    .cyber-card {
+      position: relative;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+      contain: layout style paint;
+      transform: translate3d(0, 14px, 0) scale(0.985);
+      opacity: 0.35;
+      transition:
+        transform 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+        opacity 0.28s ease,
+        border-color 0.28s ease;
+    }
+
+    .cyber-card.unfolded {
+      transform: translate3d(0, 0, 0) scale(1);
+      opacity: 1;
+      border-color: rgba(245, 196, 81, 0.55);
+    }
+
+    .card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.72rem;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--gold);
+      background: var(--gold-soft);
+      padding: 4px 9px;
+      border-radius: 999px;
+    }
+
+    .check-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: var(--emerald);
+      opacity: 0;
+      transform: scale(0.8);
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+
+    .cyber-card.unfolded .check-badge {
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    h1 {
+      font-size: 1.55rem;
+      line-height: 1.2;
+      color: #ffffff;
+      margin-bottom: 6px;
+    }
+
+    h2 {
+      font-size: 1.15rem;
+      color: var(--gold);
+      margin-bottom: 10px;
+    }
+
+    .muted {
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    .timeline-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(115px, 1fr));
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    .milestone {
+      background: var(--panel);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      border-radius: 10px;
+      padding: 10px;
+    }
+
+    .milestone .yr {
+      font-weight: 800;
+      color: var(--gold);
+      font-size: 0.95rem;
+    }
+
+    .milestone .lbl {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .milestone.loading-2027 {
+      border-color: var(--cyan);
+      background: rgba(56, 189, 248, 0.08);
+    }
+
+    .milestone.loading-2027 .lbl {
+      color: var(--cyan);
+      font-weight: 800;
+    }
+
+    .formation-tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+
+    .pitch {
+      background: linear-gradient(180deg, #0d261b 0%, #091b13 100%);
+      border: 1px solid rgba(34, 197, 94, 0.35);
+      border-radius: 12px;
+      padding: 14px;
+      display: grid;
+      gap: 12px;
+    }
+
+    .line {
+      display: flex;
+      justify-content: space-around;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .player-pill {
+      background: rgba(8, 12, 18, 0.88);
+      border: 1px solid rgba(245, 196, 81, 0.35);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 0.78rem;
+      text-align: center;
+      min-width: 96px;
+    }
+
+    .player-pill span {
+      display: block;
+      font-size: 0.66rem;
+      color: var(--gold);
+      font-weight: 700;
+    }
+
+    .squad-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 10px;
+    }
+
+    .squad-item {
+      background: var(--panel);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 10px;
+      padding: 11px;
+    }
+
+    .squad-item strong {
+      display: block;
+      color: #fff;
+      font-size: 0.92rem;
+    }
+
+    .squad-item small {
+      color: var(--gold);
+      font-size: 0.72rem;
+      font-weight: 700;
+    }
+
+    .squad-item p {
+      color: var(--muted);
+      font-size: 0.8rem;
+      margin-top: 4px;
+    }
+
+    canvas {
+      width: 100%;
+      height: 170px;
+      display: block;
+      background: #090c12;
+      border-radius: 10px;
+      border: 1px solid rgba(245, 196, 81, 0.22);
+    }
+
+    #cyberCursor {
+      position: fixed;
+      left: 0;
+      top: 0;
+      width: 28px;
+      height: 28px;
+      pointer-events: none;
+      z-index: 90;
+      transform: translate3d(-100px, -100px, 0);
+      will-change: transform;
+    }
+  </style>
+</head>
+<body>
+  <header class="hud-bar">
+    <div class="brand">
+      <span class="live-dot"></span>
+      <span>ZENOXRANBIR // HUD</span>
+    </div>
+    <div class="controls">
+      <button id="toggleTour" type="button">Pause Tour</button>
+      <button id="restartTour" type="button">Restart</button>
+      <button class="speed-btn" data-speed="1" type="button">1x</button>
+      <button class="speed-btn" data-speed="1.5" type="button">1.5x</button>
+      <button class="speed-btn active" data-speed="2" type="button">2x</button>
+    </div>
+  </header>
+
+  <svg id="cyberCursor" viewBox="0 0 28 28" aria-hidden="true">
+    <polygon points="2,2 24,12 13,15 10,25" fill="#f5c451" stroke="#07080c" stroke-width="1.5" />
+    <circle cx="21" cy="21" r="4" fill="none" stroke="#38bdf8" stroke-width="1.5" />
+  </svg>
+
+  <main class="container">
+    <section class="cyber-card">
+      <div class="card-top">
+        <span class="tag">Cyber Tactical HUD • 90Hz+ Ready</span>
+        <span class="check-badge">✓ VERIFIED</span>
+      </div>
+      <h1>ZENOXRANBIR FC Mobile Portfolio</h1>
+      <p class="muted">Dark obsidian &amp; championship gold matchday build with center-viewport box assembly, 2.0x auto-tour speed, and real-time tactical formations.</p>
+    </section>
+
+    <section class="cyber-card">
+      <div class="card-top">
+        <span class="tag">Season Progression</span>
+        <span class="check-badge">✓ SYNCED</span>
+      </div>
+      <h2>Career Timeline</h2>
+      <div class="timeline-grid">
+        <div class="milestone"><div class="yr">2021</div><div class="lbl">First Kickoff</div></div>
+        <div class="milestone"><div class="yr">2022</div><div class="lbl">Division Climb</div></div>
+        <div class="milestone"><div class="yr">2023</div><div class="lbl">Pressing Lab</div></div>
+        <div class="milestone"><div class="yr">2024</div><div class="lbl">Tactical Core</div></div>
+        <div class="milestone"><div class="yr">2025</div><div class="lbl">High-Tempo XI</div></div>
+        <div class="milestone loading-2027"><div class="yr">2026</div><div class="lbl">2027 Loading...</div></div>
+      </div>
+    </section>
+
+    <section class="cyber-card">
+      <div class="card-top">
+        <span class="tag">Interactive Tactical Board</span>
+        <span class="check-badge">✓ LOCKED</span>
+      </div>
+      <h2>Formation &amp; Shape</h2>
+      <div class="formation-tabs">
+        <button class="form-btn active" data-form="433" type="button">4-3-3 Attack</button>
+        <button class="form-btn" data-form="541" type="button">5-4-1</button>
+        <button class="form-btn" data-form="424" type="button">4-2-4</button>
+      </div>
+      <div id="pitchView" class="pitch"></div>
+    </section>
+
+    <section class="cyber-card">
+      <div class="card-top">
+        <span class="tag">Starting XI Archetypes</span>
+        <span class="check-badge">✓ ROSTER READY</span>
+      </div>
+      <h2>Key Players</h2>
+      <div class="squad-grid">
+        <div class="squad-item"><strong>Kenny Dalglish</strong><small>ST • SCOTLAND</small><p>Clinical movement &amp; lethal finishing.</p></div>
+        <div class="squad-item"><strong>Roberto Baggio</strong><small>CAM / CF • ITALY</small><p>Creative link-up &amp; precision strikes.</p></div>
+        <div class="squad-item"><strong>Andrea Pirlo</strong><small>CM / CDM • ITALY</small><p>Deep-lying tempo control &amp; long switches.</p></div>
+        <div class="squad-item"><strong>Javier Zanetti</strong><small>LB • ARGENTINA</small><p>Relentless stamina &amp; shadow-lane cover.</p></div>
+        <div class="squad-item"><strong>Ronald Koeman</strong><small>CB • NETHERLANDS</small><p>Ball-playing defender &amp; dead-ball threat.</p></div>
+        <div class="squad-item"><strong>Willian Pacho</strong><small>CB • ECUADOR / PSG</small><p>Aerial duels, recovery pace &amp; box calm.</p></div>
+        <div class="squad-item"><strong>Andrea Barzagli</strong><small>RB • ITALY / JUVENTUS</small><p>Disciplined positioning &amp; flank lock.</p></div>
+        <div class="squad-item"><strong>Emiliano Martínez</strong><small>GK • ARGENTINA</small><p>Commanding sweeper &amp; clutch saves.</p></div>
+      </div>
+    </section>
+
+    <section class="cyber-card">
+      <div class="card-top">
+        <span class="tag">Particle Morph Sequence</span>
+        <span class="check-badge">✓ ACTIVE</span>
+      </div>
+      <h2>DALGLISH → BAGGIO → PIRLO → ♥</h2>
+      <canvas id="morphCanvas"></canvas>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      const cards = Array.from(document.querySelectorAll(".cyber-card"));
+      const cursor = document.getElementById("cyberCursor");
+      const toggleBtn = document.getElementById("toggleTour");
+      const restartBtn = document.getElementById("restartTour");
+      const speedBtns = Array.from(document.querySelectorAll(".speed-btn"));
+      const formBtns = Array.from(document.querySelectorAll(".form-btn"));
+      const pitchView = document.getElementById("pitchView");
+
+      let autoScroll = true;
+      let speed = 2.0;
+      let virtualY = window.scrollY || 0;
+      let lastTime = performance.now();
+      let cardBounds = [];
+      let vh = window.innerHeight || 800;
+
+      const formations = {
+        "433": [
+          [{ pos: "LW", name: "Dalglish" }, { pos: "ST", name: "Baggio" }, { pos: "RW", name: "Valverde" }],
+          [{ pos: "LCM", name: "Pirlo" }, { pos: "CM", name: "Modrić" }, { pos: "RCM", name: "Bellingham" }],
+          [{ pos: "LB", name: "Zanetti" }, { pos: "CB", name: "Koeman" }, { pos: "CB", name: "Pacho" }, { pos: "RB", name: "Barzagli" }],
+          [{ pos: "GK", name: "E. Martínez" }]
+        ],
+        "541": [
+          [{ pos: "ST", name: "Dalglish" }],
+          [{ pos: "LM", name: "Zanetti" }, { pos: "CM", name: "Pirlo" }, { pos: "CM", name: "Baggio" }, { pos: "RM", name: "Barzagli" }],
+          [{ pos: "LWB", name: "Valverde" }, { pos: "CB", name: "Koeman" }, { pos: "CB", name: "Pacho" }, { pos: "CB", name: "Modrić" }, { pos: "RWB", name: "Zanetti" }],
+          [{ pos: "GK", name: "E. Martínez" }]
+        ],
+        "424": [
+          [{ pos: "LW", name: "Baggio" }, { pos: "ST", name: "Dalglish" }, { pos: "ST", name: "Valverde" }, { pos: "RW", name: "Modrić" }],
+          [{ pos: "CDM", name: "Pirlo" }, { pos: "CDM", name: "Koeman" }],
+          [{ pos: "LB", name: "Zanetti" }, { pos: "CB", name: "Pacho" }, { pos: "CB", name: "Koeman" }, { pos: "RB", name: "Barzagli" }],
+          [{ pos: "GK", name: "E. Martínez" }]
+        ]
+      };
+
+      function renderFormation(key) {
+        const rows = formations[key] || formations["433"];
+        pitchView.innerHTML = rows.map(line =>
+          `<div class="line">${line.map(p =>
+            `<div class="player-pill"><span>${p.pos}</span>${p.name}</div>`
+          ).join("")}</div>`
+        ).join("");
+      }
+
+      formBtns.forEach(btn => {
+        btn.addEventListener("click", () => {
+          formBtns.forEach(b => b.classList.remove("active"));
+          btn.classList.add("active");
+          renderFormation(btn.dataset.form);
+        });
+      });
+      renderFormation("433");
+
+      function measureBounds() {
+        vh = window.innerHeight || 800;
+        cardBounds = cards.map(el => ({
+          el,
+          top: el.offsetTop,
+          height: el.offsetHeight
+        }));
+      }
+
+      measureBounds();
+      window.addEventListener("resize", measureBounds, { passive: true });
+      window.addEventListener("load", measureBounds, { passive: true });
+
+      speedBtns.forEach(btn => {
+        btn.addEventListener("click", () => {
+          speed = parseFloat(btn.dataset.speed) || 2.0;
+          speedBtns.forEach(b => b.classList.remove("active"));
+          btn.classList.add("active");
+        });
+      });
+
+      toggleBtn.addEventListener("click", () => {
+        autoScroll = !autoScroll;
+        toggleBtn.textContent = autoScroll ? "Pause Tour" : "Resume Tour";
+      });
+
+      restartBtn.addEventListener("click", () => {
+        virtualY = 0;
+        window.scrollTo(0, 0);
+        cards.forEach(c => c.classList.remove("unfolded"));
+        autoScroll = true;
+        toggleBtn.textContent = "Pause Tour";
+      });
+
+      let touchStartY = 0;
+      window.addEventListener("wheel", () => {
+        autoScroll = false;
+        toggleBtn.textContent = "Resume Tour";
+      }, { passive: true });
+
+      window.addEventListener("touchstart", e => {
+        if (e.touches && e.touches[0]) touchStartY = e.touches[0].clientY;
+      }, { passive: true });
+
+      window.addEventListener("touchmove", e => {
+        if (e.touches && e.touches[0] && Math.abs(e.touches[0].clientY - touchStartY) > 18) {
+          autoScroll = false;
+          toggleBtn.textContent = "Resume Tour";
+        }
+      }, { passive: true });
+
+      const canvas = document.getElementById("morphCanvas");
+      const ctx = canvas.getContext("2d");
+      const labels = ["DALGLISH", "BAGGIO", "PIRLO", "♥"];
+      const particles = Array.from({ length: 120 }, (_, i) => ({
+        x: (i * 19) % 300,
+        y: (i * 13) % 150,
+        vx: ((i % 5) - 2) * 0.35,
+        vy: (((i + 2) % 5) - 2) * 0.25
+      }));
+
+      function resizeCanvas() {
+        const rect = canvas.getBoundingClientRect();
+        canvas.width = Math.max(240, rect.width | 0);
+        canvas.height = Math.max(120, rect.height | 0);
+      }
+      resizeCanvas();
+      window.addEventListener("resize", resizeCanvas, { passive: true });
+
+      function tick(now) {
+        const dt = Math.min(0.05, (now - lastTime) / 1000);
+        lastTime = now;
+
+        const maxScroll = Math.max(0, document.documentElement.scrollHeight - vh);
+        if (autoScroll && maxScroll > 0) {
+          virtualY += 42 * speed * dt;
+          if (virtualY >= maxScroll) {
+            virtualY = 0;
+            cards.forEach(c => c.classList.remove("unfolded"));
+          }
+          window.scrollTo(0, virtualY);
+        } else {
+          virtualY = window.scrollY || 0;
+        }
+
+        const centerScreenY = vh * 0.5;
+        let activeCard = null;
+        let bestDist = Infinity;
+
+        for (let i = 0; i < cardBounds.length; i++) {
+          const b = cardBounds[i];
+          const cardScreenTop = b.top - virtualY;
+          const cardScreenCenter = cardScreenTop + b.height * 0.5;
+          const dist = Math.abs(cardScreenCenter - centerScreenY);
+
+          if (cardScreenTop <= vh * 0.68) {
+            if (!b.el.classList.contains("unfolded")) {
+              b.el.classList.add("unfolded");
+            }
+          }
+          if (dist < bestDist) {
+            bestDist = dist;
+            activeCard = b;
+          }
+        }
+
+        if (activeCard && cursor) {
+          const cx = Math.min(window.innerWidth - 44, Math.max(24, window.innerWidth * 0.72)) | 0;
+          const cy = Math.min(vh - 36, Math.max(70, (activeCard.top - virtualY + 24))) | 0;
+          cursor.style.transform = `translate3d(${cx}px,${cy}px,0)`;
+        }
+
+        const cw = canvas.width;
+        const ch = canvas.height;
+        ctx.fillStyle = "rgba(9, 12, 18, 0.28)";
+        ctx.fillRect(0, 0, cw, ch);
+
+        const stage = Math.floor(now / 1600) % labels.length;
+        ctx.fillStyle = "rgba(245, 196, 81, 0.14)";
+        ctx.font = "800 32px system-ui, sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(labels[stage], (cw * 0.5) | 0, (ch * 0.5) | 0);
+
+        ctx.fillStyle = "#f5c451";
+        for (let i = 0; i < particles.length; i++) {
+          const p = particles[i];
+          p.x += p.vx * (speed * 0.8);
+          p.y += p.vy * (speed * 0.8);
+          if (p.x < 0) p.x = cw;
+          if (p.x > cw) p.x = 0;
+          if (p.y < 0) p.y = ch;
+          if (p.y > ch) p.y = 0;
+          ctx.fillRect(p.x | 0, p.y | 0, 2, 2);
+        }
+
+        requestAnimationFrame(tick);
+      }
+
+      requestAnimationFrame(tick);
+    })();
+  </script>
+</body>
+</html>
